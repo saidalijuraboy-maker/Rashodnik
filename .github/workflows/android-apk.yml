@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    name: Build installable Android APK
+    name: Build optimized Android APK (ARM64)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -48,16 +48,25 @@ jobs:
         working-directory: artifacts/rashodnik
         run: pnpm exec expo prebuild --platform android --non-interactive --no-install
 
-      - name: Build APK
+      - name: Configure ARM64-only native build
+        working-directory: artifacts/rashodnik/android
+        run: |
+          if grep -q '^reactNativeArchitectures=' gradle.properties; then
+            sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a/' gradle.properties
+          else
+            echo 'reactNativeArchitectures=arm64-v8a' >> gradle.properties
+          fi
+
+      - name: Build optimized release APK
         working-directory: artifacts/rashodnik/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: rashodnik-android-apk
-          path: artifacts/rashodnik/android/app/build/outputs/apk/debug/app-debug.apk
+          name: rashodnik-android-arm64-release
+          path: artifacts/rashodnik/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
