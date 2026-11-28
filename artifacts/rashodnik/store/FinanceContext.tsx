@@ -38,35 +38,20 @@ const defaultCategories: CategoryGroup[] = [
   { name: 'Другое', color: '#86918A', items: ['Другое'] },
 ];
 
-const day = (daysAgo: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString();
-};
-
 const initialAccounts: Account[] = [
-  { id: 'cash', name: 'Наличные', initialBalance: 420, color: palette[0] },
+  { id: 'cash', name: 'Наличные', initialBalance: 0, color: palette[0] },
   { id: 'dc', name: 'DC', initialBalance: 0, color: palette[1] },
-  { id: 'amonat', name: 'Амонатбанк', initialBalance: 1150, color: palette[2] },
+  { id: 'amonat', name: 'Амонатбанк', initialBalance: 0, color: palette[2] },
   { id: 'alif', name: 'Алиф', initialBalance: 0, color: palette[3] },
-];
-
-const initialTransactions: Transaction[] = [
-  { id: 'demo-income', type: 'income', amount: 5000, source: 'Зарплата', accountId: 'amonat', note: 'Основной доход', date: day(2) },
-  { id: 'demo-food', type: 'expense', amount: 185, category: 'Еда', subcategory: 'Кафе', accountId: 'cash', note: 'Обед с друзьями', date: day(1) },
-  { id: 'demo-taxi', type: 'expense', amount: 60, category: 'Транспорт', subcategory: 'Такси', accountId: 'cash', note: 'Поездка домой', date: day(0) },
 ];
 
 const initialData: FinanceData = {
   accounts: initialAccounts,
-  transactions: initialTransactions,
-  debts: [
-    { id: 'demo-debt', person: 'Фарход', originalAmount: 300, remainingAmount: 300, note: 'До следующей недели', createdAt: day(4), direction: 'receivable', payments: [] },
-  ],
+  transactions: [],
+  debts: [],
   categories: defaultCategories,
   settings: { theme: 'system', faceIdEnabled: false },
 };
-
 interface FinanceContextValue {
   data: FinanceData;
   ready: boolean;
@@ -299,8 +284,16 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetData = useCallback(async () => {
-    await AsyncStorage.removeItem(STORAGE_KEY);
-    setData(initialData);
+    const cleanData: FinanceData = {
+      accounts: initialAccounts.map((account) => ({ ...account, initialBalance: 0 })),
+      transactions: [],
+      debts: [],
+      categories: defaultCategories,
+      settings: { theme: 'system', faceIdEnabled: false },
+    };
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cleanData));
+    setData(cleanData);
+    setLocked(false);
   }, []);
 
   const accountsWithBalance = useMemo(() => data.accounts.map((account) => ({ ...account, balance: calculateAccountBalance(account, data.transactions) })), [data.accounts, data.transactions]);
